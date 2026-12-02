@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {Incident, TimelineKind} from '../../shared/types.ts';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {StatusIndicator} from '../components/StatusIndicator.tsx';
+import {resolveMediaUrl} from '../config/api.ts';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
@@ -46,7 +48,7 @@ function TimelineMiniIcon({kind}: {kind: TimelineKind}) {
 }
 
 export function OverviewPage() {
-  const {state, loading, busy, replayMainScenario} = useSimulation();
+  const {state, loading, loadError, busy, replayMainScenario} = useSimulation();
   const {
     t,
     formatPriority,
@@ -57,12 +59,16 @@ export function OverviewPage() {
     formatZone,
   } = useLanguage();
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.overview.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const {evaluation, incidents, responders, coordinators, timeline} = state;
@@ -258,7 +264,7 @@ export function OverviewPage() {
               >
                 {incident.imageRef && (
                   <img
-                    src={incident.imageRef}
+                    src={resolveMediaUrl(incident.imageRef) ?? undefined}
                     alt={text.title}
                     referrerPolicy="no-referrer"
                     className="w-full h-36 object-cover bg-slate-100 border-b border-slate-200"

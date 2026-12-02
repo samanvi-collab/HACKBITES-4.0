@@ -19,6 +19,7 @@ import type {
   NetworkMessageStatus,
   NetworkSimulationSettings,
 } from '../../shared/types.ts';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
@@ -43,6 +44,7 @@ export function NetworkSimulationPage() {
   const {
     state,
     loading,
+    loadError,
     busy,
     setConnectivity,
     setGlobalNetwork,
@@ -70,12 +72,16 @@ export function NetworkSimulationPage() {
     }
   }, [state?.network.settings]);
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.network.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const {network, coordinators, incidents, responders, evaluation} = state;

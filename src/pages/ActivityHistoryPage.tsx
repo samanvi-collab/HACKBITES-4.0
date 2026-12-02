@@ -10,6 +10,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import type {EventClassification, TimelineKind} from '../../shared/types.ts';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
@@ -83,7 +84,7 @@ function TimelineIcon({kind}: {kind: TimelineKind}) {
 }
 
 export function ActivityHistoryPage() {
-  const {state, loading} = useSimulation();
+  const {state, loading, loadError} = useSimulation();
   const {
     t,
     formatRole,
@@ -98,12 +99,16 @@ export function ActivityHistoryPage() {
   const [incidentFilter, setIncidentFilter] = useState('ALL');
   const [classificationFilter, setClassificationFilter] = useState<string>('ALL');
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.history.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const timelineEntries = state.timeline.filter(

@@ -20,6 +20,7 @@ import type {
   SimulationState,
   UserRole,
 } from '../../shared/types.ts';
+import {buildApiUrl} from '../config/api.ts';
 import {useLanguage} from './LanguageContext.tsx';
 
 interface NoticeRecord {
@@ -35,6 +36,7 @@ interface NoticeMessage {
 interface SimulationContextValue {
   state: SimulationState | null;
   loading: boolean;
+  loadError: string | null;
   busy: boolean;
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
@@ -87,13 +89,23 @@ interface SimulationContextValue {
 const SimulationContext = createContext<SimulationContextValue | null>(null);
 
 async function apiRequest<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(buildApiUrl(url), {
     headers: {'Content-Type': 'application/json'},
     ...options,
   });
-  const data = await response.json().catch(() => ({}));
+  const contentType = response.headers.get('content-type') ?? '';
+  const isJson = contentType.includes('application/json');
+  const data = isJson ? await response.json().catch(() => ({})) : {};
+
   if (!response.ok) {
-    throw new Error(data.error || `Request failed with status ${response.status}`);
+    throw new Error(
+      (data as {error?: string}).error || `Request failed with status ${response.status}`
+    );
+  }
+  if (!isJson) {
+    throw new Error(
+      `API endpoint ${url} returned unexpected non-JSON content (${response.status}).`
+    );
   }
   return data as T;
 }
@@ -118,6 +130,7 @@ export function SimulationProvider({children}: {children: ReactNode}) {
 
   const [state, setState] = useState<SimulationState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [activeRole, setActiveRole] = useState<UserRole>('coordinator_a');
   const [noticeRecord, setNoticeRecord] = useState<NoticeRecord | null>(null);
@@ -136,6 +149,8 @@ export function SimulationProvider({children}: {children: ReactNode}) {
   }, [noticeRecord]);
 
   const refreshState = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const [data, defaultEval] = await Promise.all([
         apiRequest<SimulationState>('/api/state'),
@@ -143,11 +158,15 @@ export function SimulationProvider({children}: {children: ReactNode}) {
       ]);
       setState(data);
       setEvaluationComparison(defaultEval);
+      setLoadError(null);
+      setNoticeRecord((prev) => (prev?.type === 'error' ? null : prev));
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
+      const resolved = msg ? translateServerError(msg) : t.notices.loadFailed;
+      setLoadError(resolved);
       setNoticeRecord({
         type: 'error',
-        resolveText: () => (msg ? translateServerError(msg) : t.notices.loadFailed),
+        resolveText: () => resolved,
       });
     } finally {
       setLoading(false);
@@ -677,6 +696,7 @@ export function SimulationProvider({children}: {children: ReactNode}) {
       value={{
         state,
         loading,
+        loadError,
         busy,
         activeRole,
         setActiveRole,

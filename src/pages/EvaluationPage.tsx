@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {BarChart3, Info, Play} from 'lucide-react';
 import type {ExperimentScenarioId} from '../../shared/types.ts';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
@@ -17,6 +18,7 @@ export function EvaluationPage() {
   const {
     state,
     loading,
+    loadError,
     evaluationComparison,
     evaluationLoading,
     runEvaluationExperiment,
@@ -27,12 +29,16 @@ export function EvaluationPage() {
   const [seed, setSeed] = useState(20260401);
   const [trialCount, setTrialCount] = useState(12);
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.evaluation.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const {evaluation} = state;

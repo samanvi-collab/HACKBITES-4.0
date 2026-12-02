@@ -11,6 +11,7 @@ import {
 import {useState} from 'react';
 import type {EventClassification, Incident} from '../../shared/types.ts';
 import {IncidentAssistantPanel} from '../components/IncidentAssistantPanel.tsx';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
@@ -310,16 +311,20 @@ function ConflictReviewCard({incident}: {incident: Incident}) {
 }
 
 export function ConflictResolutionPage() {
-  const {state, loading} = useSimulation();
+  const {state, loading, loadError} = useSimulation();
   const {t, formatRole, formatResponderName, formatIncidentText, formatTime} =
     useLanguage();
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.conflicts.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const conflicted = state.incidents.filter((i) => i.status === 'conflicted');

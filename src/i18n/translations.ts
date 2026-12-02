@@ -25,6 +25,10 @@ const en = {
     closeNav: 'Close navigation',
     loading: 'Loading...',
     versionShort: 'v',
+    loadErrorTitle: 'Unable to load incident data from the backend API',
+    loadErrorHint:
+      'Please verify that the API server or Vercel serverless /api routes are reachable, then click Retry.',
+    retryBtn: 'Retry Connection',
   },
   nav: {
     overview: 'Overview',
@@ -530,6 +534,10 @@ const kn: TranslationDictionary = {
     closeNav: 'ಮೆನು ಮುಚ್ಚಿ',
     loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
     versionShort: 'ಆವೃತ್ತಿ ',
+    loadErrorTitle: 'ಬ್ಯಾಕ್‌ಎಂಡ್ API ನಿಂದ ಘಟನೆ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+    loadErrorHint:
+      'API ಸರ್ವರ್ ಅಥವಾ Vercel /api ಮಾರ್ಗಗಳು ಲಭ್ಯವಿವೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಮರುಪ್ರಯತ್ನಿಸಿ ಒತ್ತಿರಿ.',
+    retryBtn: 'ಮರುಪ್ರಯತ್ನಿಸಿ',
   },
   nav: {
     overview: 'ಅವಲೋಕನ',
@@ -1032,6 +1040,10 @@ const hi: TranslationDictionary = {
     closeNav: 'मेनू बंद करें',
     loading: 'लोड हो रहा है...',
     versionShort: 'संस्करण ',
+    loadErrorTitle: 'बैकएंड API से घटना डेटा लोड नहीं हो सका',
+    loadErrorHint:
+      'कृपया जांचें कि API सर्वर या Vercel /api रूट उपलब्ध हैं, और फिर पुनः प्रयास करें दबाएं।',
+    retryBtn: 'पुनः प्रयास करें',
   },
   nav: {
     overview: 'अवलोकन',

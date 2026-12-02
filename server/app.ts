@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import express, {type NextFunction, type Request, type Response} from 'express';
 import {
@@ -29,10 +30,63 @@ const MIME_TO_EXT: Record<string, string> = {
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
+function resolveUploadsDir(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    const tmpDir = path.join(os.tmpdir(), 'woi-uploads');
+    fs.mkdirSync(tmpDir, {recursive: true});
+    return tmpDir;
+  }
+  const localUploads = path.resolve(process.cwd(), 'uploads');
+  try {
+    fs.mkdirSync(localUploads, {recursive: true});
+    return localUploads;
+  } catch {
+    const tmpDir = path.join(os.tmpdir(), 'woi-uploads');
+    fs.mkdirSync(tmpDir, {recursive: true});
+    return tmpDir;
+  }
+}
+
 export function createApiApp(engine = new OwnershipEngine()) {
   const app = express();
-  const uploadsDir = path.resolve(process.cwd(), 'uploads');
-  fs.mkdirSync(uploadsDir, {recursive: true});
+  const uploadsDir = resolveUploadsDir();
+
+  const configuredOrigins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestOrigin = req.headers.origin;
+    if (configuredOrigins.length === 0) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    } else if (requestOrigin && configuredOrigins.includes(requestOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      return res.status(204).end();
+    }
+    return next();
+  });
+
+  // In serverless runtimes (e.g. Vercel Node), req.body may already be parsed
+  // and the request stream consumed before Express middleware runs.
+  app.use((req: Request & {_body?: boolean}, _res: Response, next: NextFunction) => {
+    if (req.body !== undefined && req._body === undefined) {
+      if (typeof req.body === 'string' && req.headers['content-type']?.includes('application/json')) {
+        try {
+          req.body = req.body ? JSON.parse(req.body) : {};
+        } catch {
+          // Leave raw string for validation error handling
+        }
+      }
+      req._body = true;
+    }
+    next();
+  });
 
   app.use(express.json({limit: '8mb'}));
   app.use(
@@ -50,6 +104,10 @@ export function createApiApp(engine = new OwnershipEngine()) {
 
   app.get('/api/state', (_req: Request, res: Response) => {
     res.json(engine.getState());
+  });
+
+  app.get('/api/incidents', (_req: Request, res: Response) => {
+    res.json({incidents: engine.getState().incidents});
   });
 
   app.post(

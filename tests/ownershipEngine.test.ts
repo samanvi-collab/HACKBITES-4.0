@@ -1,4 +1,7 @@
+import http from 'node:http';
 import {beforeEach, describe, expect, it} from 'vitest';
+import {normalizeVercelRequestUrl} from '../api/index.ts';
+import {createApiApp} from '../server/app.ts';
 import {explainIncidentWithGemini} from '../server/engine/assistant.ts';
 import {runComparativeEvaluation} from '../server/engine/evaluator.ts';
 import {EngineError, OwnershipEngine} from '../server/engine/ownershipEngine.ts';
@@ -454,6 +457,55 @@ describe('OwnershipEngine', () => {
       if (prevKey !== undefined) {
         process.env.GEMINI_API_KEY = prevKey;
       }
+    }
+  });
+
+  it('normalizes rewritten Vercel serverless API and uploads URLs', () => {
+    expect(normalizeVercelRequestUrl('/api/index?__path=state')).toBe('/api/state');
+    expect(normalizeVercelRequestUrl('/api/index?__path=evaluation/default')).toBe(
+      '/api/evaluation/default'
+    );
+    expect(normalizeVercelRequestUrl('/api/index?__path=incidents&filter=open')).toBe(
+      '/api/incidents?filter=open'
+    );
+    expect(normalizeVercelRequestUrl('/api/index?__uploads=photo.png')).toBe(
+      '/uploads/photo.png'
+    );
+    expect(normalizeVercelRequestUrl('/api/state')).toBe('/api/state');
+  });
+
+  it('serves /api/state, /api/incidents, and /api/evaluation/default with JSON and CORS headers', async () => {
+    const app = createApiApp(engine);
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') {
+      server.close();
+      throw new Error('Failed to bind test HTTP server');
+    }
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    try {
+      const [stateRes, incidentsRes, evalRes] = await Promise.all([
+        fetch(`${baseUrl}/api/state`),
+        fetch(`${baseUrl}/api/incidents`),
+        fetch(`${baseUrl}/api/evaluation/default`),
+      ]);
+
+      expect(stateRes.status).toBe(200);
+      expect(stateRes.headers.get('access-control-allow-origin')).toBe('*');
+      const stateJson = (await stateRes.json()) as {incidents: unknown[]};
+      expect(stateJson.incidents).toHaveLength(2);
+
+      expect(incidentsRes.status).toBe(200);
+      const incidentsJson = (await incidentsRes.json()) as {incidents: unknown[]};
+      expect(incidentsJson.incidents).toHaveLength(2);
+
+      expect(evalRes.status).toBe(200);
+      const evalJson = (await evalRes.json()) as {scenarioId: string};
+      expect(evalJson.scenarioId).toBe('flood_partition');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });

@@ -1,5 +1,6 @@
 import {ImageOff} from 'lucide-react';
 import {useState} from 'react';
+import {resolveMediaUrl} from '../config/api.ts';
 import {useLanguage} from '../context/LanguageContext.tsx';
 
 export function IncidentImage({
@@ -13,8 +14,9 @@ export function IncidentImage({
 }) {
   const {t} = useLanguage();
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveMediaUrl(src);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         className={`${className} bg-slate-100 flex flex-col items-center justify-center gap-2 text-slate-400 border-b border-slate-200`}
@@ -27,7 +29,7 @@ export function IncidentImage({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

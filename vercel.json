@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__path=$1"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "/api/index?__uploads=$1"
+    },
+    {
+      "source": "/((?!api(?:/|$)|uploads/|assets/|src/assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -11,12 +11,13 @@ import {
 import {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import type {CoordinatorId, LocalClaim} from '../../shared/types.ts';
+import {PageErrorState} from '../components/PageErrorState.tsx';
 import {StatusIndicator} from '../components/StatusIndicator.tsx';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {useSimulation} from '../context/SimulationContext.tsx';
 
 export function OperationsPage() {
-  const {state, loading, busy, activeRole, setActiveRole, submitClaim} =
+  const {state, loading, loadError, busy, activeRole, setActiveRole, submitClaim} =
     useSimulation();
   const {
     t,
@@ -41,12 +42,16 @@ export function OperationsPage() {
     }
   }, [state, selectedIncidentId]);
 
-  if (loading || !state) {
+  if (loading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
         {t.operations.loading}
       </div>
     );
+  }
+
+  if (loadError || !state) {
+    return <PageErrorState error={loadError} />;
   }
 
   const incident =
