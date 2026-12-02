@@ -1,0 +1,6 @@
+{
+  "name": "Who Owns This Incident?",
+  "description": "Reliable Incident Ownership Under Intermittent Connectivity — educational simulation of incident ownership conflict detection, preservation, and authorised resolution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
